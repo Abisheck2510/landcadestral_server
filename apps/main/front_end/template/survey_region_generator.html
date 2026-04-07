@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" class="light-style layout-navbar-fixed layout-menu-fixed" dir="ltr" data-theme="theme-default"
+    data-assets-path="{{ url_for('static', path='/assets/') }}" data-template="vertical-menu-template">
+
+<head>
+    {% include 'header.html' %}
+    <title>Survey Region Generator</title>
+</head>
+
+<body>
+    <div class="layout-wrapper layout-content-navbar">
+        <div class="layout-container">
+            {% include 'side_nav.html' %}
+
+            <div class="layout-page">
+                {% include 'navbar.html' %}
+
+                <div class="content-wrapper">
+                    <div class="container-xxl flex-grow-1 container-p-y">
+                        <h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">Tools /</span> Survey Region
+                            Generator</h4>
+
+                        <div class="card mb-4">
+                            <h5 class="card-header">Generate Village Survey Region Files</h5>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label for="districtSelect" class="form-label">District</label>
+                                        <select id="districtSelect" class="form-select">
+                                            <option value="">Select District</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label for="talukSelect" class="form-label">Taluk</label>
+                                        <select id="talukSelect" class="form-select" disabled>
+                                            <option value="">Select Taluk</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label for="villageSelect" class="form-label">Village</label>
+                                        <select id="villageSelect" class="form-select" disabled>
+                                            <option value="">Select Village</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mt-3 text-center">
+                                    <button id="generateBtn" class="btn btn-success" disabled>Generate &
+                                        Download</button>
+                                    <div id="statusMessage" class="mt-2"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="content-backdrop fade"></div>
+                </div>
+            </div>
+        </div>
+        <div class="layout-overlay layout-menu-toggle"></div>
+        <div class="drag-target"></div>
+    </div>
+
+    {% include 'script.html' %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const districtSelect = document.getElementById('districtSelect');
+            const talukSelect = document.getElementById('talukSelect');
+            const villageSelect = document.getElementById('villageSelect');
+            const generateBtn = document.getElementById('generateBtn');
+            const statusMessage = document.getElementById('statusMessage');
+
+            // Fetch Districts
+            fetch('/survey_region/districts')
+                .then(response => response.json())
+                .then(data => {
+                    data.forEach(d => {
+                        const option = document.createElement('option');
+                        option.value = d.code;
+                        option.textContent = d.name;
+                        districtSelect.appendChild(option);
+                    });
+                });
+
+            // District Change
+            districtSelect.addEventListener('change', function () {
+                const distCode = this.value;
+                talukSelect.innerHTML = '<option value="">Select Taluk</option>';
+                villageSelect.innerHTML = '<option value="">Select Village</option>';
+                talukSelect.disabled = true;
+                villageSelect.disabled = true;
+                generateBtn.disabled = true;
+
+                if (distCode) {
+                    fetch(`/survey_region/taluks/${distCode}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            data.forEach(t => {
+                                const option = document.createElement('option');
+                                option.value = t.code;
+                                option.textContent = t.name;
+                                talukSelect.appendChild(option);
+                            });
+                            talukSelect.disabled = false;
+                        });
+                }
+            });
+
+            // Taluk Change
+            talukSelect.addEventListener('change', function () {
+                const distCode = districtSelect.value;
+                const talukCode = this.value;
+                villageSelect.innerHTML = '<option value="">Select Village</option>';
+                villageSelect.disabled = true;
+                generateBtn.disabled = true;
+
+                if (distCode && talukCode) {
+                    fetch(`/survey_region/villages/${distCode}/${talukCode}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            data.forEach(v => {
+                                const option = document.createElement('option');
+                                option.value = v.code;
+                                option.textContent = v.name;
+                                villageSelect.appendChild(option);
+                            });
+                            villageSelect.disabled = false;
+                        });
+                }
+            });
+
+            // Village Change
+            villageSelect.addEventListener('change', function () {
+                generateBtn.disabled = !this.value;
+            });
+
+            // Generate Button
+            generateBtn.addEventListener('click', function () {
+                const distCode = districtSelect.value;
+                const talukCode = talukSelect.value;
+                const villageCode = villageSelect.value;
+
+                if (!distCode || !talukCode || !villageCode) return;
+
+                statusMessage.textContent = "Processing... Please wait.";
+                statusMessage.className = "mt-2 text-info";
+                generateBtn.disabled = true;
+
+                fetch(`/survey_region/generate?district_code=${distCode}&taluk_code=${talukCode}&village_code=${villageCode}`, {
+                    method: 'POST'
+                })
+                    .then(response => {
+                        if (response.ok) {
+                            return response.blob();
+                        }
+                        throw new Error('Generation failed');
+                    })
+                    .then(blob => {
+                        const distName = districtSelect.options[districtSelect.selectedIndex].text;
+                        const talukName = talukSelect.options[talukSelect.selectedIndex].text;
+                        const villageName = villageSelect.options[villageSelect.selectedIndex].text;
+
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.style.display = 'none';
+                        a.href = url;
+                        a.download = `${distName}_${talukName}_${villageName}_survey.zip`;
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        statusMessage.textContent = "Download started!";
+                        statusMessage.className = "mt-2 text-success";
+                        generateBtn.disabled = false;
+                    })
+                    .catch(err => {
+                        statusMessage.textContent = "Error: " + err.message;
+                        statusMessage.className = "mt-2 text-danger";
+                        generateBtn.disabled = false;
+                    });
+            });
+        });
+    </script>
+</body>
+
+</html>

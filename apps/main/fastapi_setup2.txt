@@ -1,0 +1,94 @@
+ Using Common Header & Script Files and Modular Routers in FastAPI
+
+---
+
+1. Including Common Header and Script Files in HTML Templates
+
+To avoid repeating common CSS and JavaScript includes in multiple templates, keep all your <link> tags (CSS files) and <script> tags (JS files) in separate partial HTML files and include them where needed.
+
+Directory Structure Example:
+
+main/
+└── apps/
+    └── main/
+        └── front_end/
+            └── templates/
+                ├── header_file.html      # contains all CSS <link> tags
+                ├── script_file.html      # contains all JS <script> tags 
+                └── index.html            # main template including the above partials
+
+header_file.html:
+
+<!-- header_file.html -->
+<!-- Example CSS includes -->
+<link rel="stylesheet" href="{{ url_for('static', path='css/bootstrap.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', path='css/custom.css') }}">
+<!-- Add more <link> tags as needed -->
+
+script_file.html:
+
+<!-- script_file.html -->
+<!-- Example JS includes -->
+<script src="{{ url_for('static', path='js/jquery.min.js') }}"></script>
+<script src="{{ url_for('static', path='js/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', path='js/custom.js') }}"></script>
+<!-- Add more <script> tags as needed -->
+
+index.html:
+
+<!DOCTYPE html>
+<html lang="en" class="light-style layout-navbar-fixed layout-menu-fixed" dir="ltr"
+      data-theme="theme-default"
+      data-assets-path="{{ url_for('static', path='assets/') }}"
+      data-template="vertical-menu-template">
+
+<head>
+  {% include 'header_file.html' %}
+</head>
+
+<body>
+  
+  <!-- Your page content here -->
+
+  {% include 'script_file.html' %}
+</body>
+</html>
+
+---
+
+2. Using FastAPI Routers for Modular Code Structure
+
+When building a larger FastAPI app, it's good practice to organize related routes in separate modules and then include them in the main app via routers.
+
+Example Structure:
+
+main/
+└── apps/
+    └── main/
+        └── routers/
+            └── super_admin/
+                └── super_admin.py
+        └── app.py
+
+app.py:
+
+from fastapi import FastAPI
+from apps.main.routers.super_admin import super_admin
+
+app = FastAPI()
+
+# Include the router from the super_admin module
+app.include_router(super_admin.router, tags=['Super Admin'])
+
+super_admin.py:
+
+from fastapi import APIRouter
+
+router = APIRouter()
+
+@router.get("/-/")
+async def dashboard():
+    return {"message": "Welcome to the Super Admin Dashboard"}
+
+---
+

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en" class="light-style layout-navbar-fixed layout-menu-fixed" dir="ltr" data-theme="theme-default"
+    data-assets-path="{{ url_for('static', path='/assets/') }}" data-template="vertical-menu-template">
+
+<head>
+    {% include 'header.html' %}
+    <title>Centerlines Generator</title>
+</head>
+
+<body>
+    <div class="layout-wrapper layout-content-navbar">
+        <div class="layout-container">
+            {% include 'side_nav.html' %}
+
+            <div class="layout-page">
+                {% include 'navbar.html' %}
+
+                <div class="content-wrapper">
+                    <div class="container-xxl flex-grow-1 container-p-y">
+                        <h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">Tools /</span> Centerlines
+                            Generator
+                        </h4>
+
+                        <!-- Toast Container -->
+                        <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100">
+                            <div id="liveToast" class="toast align-items-center text-white border-0" role="alert">
+                                <div class="d-flex">
+                                    <div class="toast-body" id="toastMessage">
+                                        Notification
+                                    </div>
+                                    <button type="button" class="btn-close btn-close-white me-2 m-auto"
+                                        data-bs-dismiss="toast"></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card mb-4">
+                            <h5 class="card-header">Generate Centerline Files</h5>
+                            <div class="card-body">
+                                <form id="centerlineForm">
+                                    <div class="row">
+                                        <div class="col-md-3 mb-3">
+                                            <label for="surveyFile" class="form-label">Survey DXF File(s) or
+                                                Folder</label>
+                                            <input class="form-control" type="file" id="surveyFile" accept=".dxf"
+                                                multiple webkitdirectory directory>
+                                            <ul id="surveyFileList" class="list-unstyled mt-2"></ul>
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <label for="subdivFile" class="form-label">Subdivision DXF File(s) or
+                                                Folder</label>
+                                            <input class="form-control" type="file" id="subdivFile" accept=".dxf"
+                                                multiple webkitdirectory directory>
+                                            <ul id="subdivFileList" class="list-unstyled mt-2"></ul>
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <label for="csvFile" class="form-label">Centerline CSV File</label>
+                                            <input class="form-control" type="file" id="csvFile" accept=".csv">
+                                            <ul id="csvFileList" class="list-unstyled mt-2"></ul>
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <label for="offsetDist" class="form-label">Offset (m)</label>
+                                            <input class="form-control" type="number" id="offsetDist" step="0.1"
+                                                placeholder="Enter offset distance" required>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 text-center">
+                                        <button type="submit" id="generateBtn" class="btn btn-success">Generate &
+                                            Download</button>
+                                        <div id="statusMessage" class="mt-2" style="display: none;"></div>
+                                        <div class="progress mt-2" id="progressContainer"
+                                            style="display: none; height: 15px;">
+                                            <div id="progressBar"
+                                                class="progress-bar progress-bar-striped progress-bar-animated"
+                                                role="progressbar" style="width: 0%;" aria-valuenow="0"
+                                                aria-valuemin="0" aria-valuemax="100">0%</div>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="content-backdrop fade"></div>
+                </div>
+            </div>
+        </div>
+        <div class="layout-overlay layout-menu-toggle"></div>
+        <div class="drag-target"></div>
+    </div>
+
+    {% include 'script.html' %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const form = document.getElementById('centerlineForm');
+            const generateBtn = document.getElementById('generateBtn');
+            const statusMessage = document.getElementById('statusMessage');
+
+            let surveyFilesArray = [];
+            let subdivFilesArray = [];
+            let csvFileObj = null;
+
+            function renderFileList(fileArray, listElementId, arrayName) {
+                const listElement = document.getElementById(listElementId);
+                listElement.innerHTML = '';
+                fileArray.forEach((file, index) => {
+                    const li = document.createElement('li');
+                    li.className = 'd-flex justify-content-between align-items-center p-1 mt-1 border rounded';
+                    li.style.fontSize = "12px";
+
+                    const nameSpan = document.createElement('span');
+                    nameSpan.textContent = file.name;
+                    nameSpan.style.overflow = "hidden";
+                    nameSpan.style.textOverflow = "ellipsis";
+                    nameSpan.style.whiteSpace = "nowrap";
+                    nameSpan.title = file.name;
+                    li.appendChild(nameSpan);
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn btn-sm btn-outline-danger py-0 px-1 ms-2';
+                    btn.innerHTML = '&times;';
+                    btn.onclick = (e) => {
+                        e.preventDefault();
+                        if (arrayName === 'survey') {
+                            surveyFilesArray.splice(index, 1);
+                            renderFileList(surveyFilesArray, 'surveyFileList', 'survey');
+                        } else if (arrayName === 'subdiv') {
+                            subdivFilesArray.splice(index, 1);
+                            renderFileList(subdivFilesArray, 'subdivFileList', 'subdiv');
+                        } else if (arrayName === 'csv') {
+                            csvFileObj = null;
+                            renderFileList([], 'csvFileList', 'csv');
+                        }
+                    };
+                    li.appendChild(btn);
+                    listElement.appendChild(li);
+                });
+            }
+
+            // Survey DXF validation
+            document.getElementById('surveyFile').addEventListener('change', function () {
+                let invalidFilesFound = false;
+                for (let i = 0; i < this.files.length; i++) {
+                    const file = this.files[i];
+                    if (file && file.name.toLowerCase().endsWith('.dxf')) {
+                        if (!surveyFilesArray.some(f => f.name === file.name)) {
+                            surveyFilesArray.push(file);
+                        }
+                    } else if (file && !file.name.startsWith('.')) { // ignore hidden files like .DS_Store
+                        invalidFilesFound = true;
+                    }
+                }
+                if (invalidFilesFound) {
+                    showToast("Some non-DXF files in the folder were ignored.", "info");
+                }
+                this.value = "";
+                renderFileList(surveyFilesArray, 'surveyFileList', 'survey');
+            });
+
+            // Subdivision DXF validation
+            document.getElementById('subdivFile').addEventListener('change', function () {
+                let invalidFilesFound = false;
+                for (let i = 0; i < this.files.length; i++) {
+                    const file = this.files[i];
+                    if (file && file.name.toLowerCase().endsWith('.dxf')) {
+                        if (!subdivFilesArray.some(f => f.name === file.name)) {
+                            subdivFilesArray.push(file);
+                        }
+                    } else if (file && !file.name.startsWith('.')) {
+                        invalidFilesFound = true;
+                    }
+                }
+                if (invalidFilesFound) {
+                    showToast("Some non-DXF files in the folder were ignored.", "info");
+                }
+                this.value = "";
+                renderFileList(subdivFilesArray, 'subdivFileList', 'subdiv');
+            });
+
+            // CSV validation
+            document.getElementById('csvFile').addEventListener('change', function () {
+                const file = this.files[0];
+                if (file && !file.name.toLowerCase().endsWith('.csv')) {
+                    showToast("Only .CSV files are allowed for Centerline file.", "error");
+                } else if (file) {
+                    csvFileObj = file;
+                }
+                this.value = "";
+                renderFileList(csvFileObj ? [csvFileObj] : [], 'csvFileList', 'csv');
+            });
+
+            // Basic UUID generator
+            function generateUUID() {
+                return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                    var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+                    return v.toString(16);
+                });
+            }
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+
+                if (surveyFilesArray.length === 0) {
+                    showToast("Please upload at least one Survey DXF file.", "error");
+                    return;
+                }
+                // Subdivision files are now optional
+                if (!csvFileObj) {
+                    showToast("Please upload a Centerline CSV file.", "error");
+                    return;
+                }
+
+                const offsetDist = document.getElementById('offsetDist').value;
+                const taskId = generateUUID();
+
+                const formData = new FormData();
+                for (let i = 0; i < surveyFilesArray.length; i++) {
+                    formData.append('survey_file', surveyFilesArray[i]);
+                }
+                for (let i = 0; i < subdivFilesArray.length; i++) {
+                    formData.append('subdiv_file', subdivFilesArray[i]);
+                }
+                formData.append('csv_file', csvFileObj);
+                formData.append('offset', offsetDist);
+                formData.append('task_id', taskId);
+
+                // Show progress bar
+                const progressContainer = document.getElementById('progressContainer');
+                const progressBar = document.getElementById('progressBar');
+                const statusMessage = document.getElementById('statusMessage');
+
+                progressContainer.style.display = 'flex';
+                progressBar.style.width = '0%';
+                progressBar.textContent = '0%';
+                progressBar.className = "progress-bar progress-bar-striped progress-bar-animated bg-primary";
+
+                statusMessage.style.display = 'block';
+                statusMessage.textContent = "Uploading and Processing... Please wait.";
+                statusMessage.className = "mt-2 text-info";
+
+                generateBtn.disabled = true;
+
+                // Event Source for Progress
+                const eventSource = new EventSource('/centerline/progress/' + taskId);
+                eventSource.onmessage = function (event) {
+                    const percent = parseInt(event.data);
+
+                    if (percent >= 0 && percent <= 100) {
+                        progressBar.style.width = percent + '%';
+                        progressBar.textContent = percent + '%';
+
+                        if (percent === 100) {
+                            statusMessage.textContent = "Processing complete! Downloading...";
+                            statusMessage.className = "mt-2 text-success";
+                            progressBar.className = "progress-bar bg-success";
+                            eventSource.close();
+                        }
+                    } else if (percent < 0) {
+                        // Error occurred back-end
+                        statusMessage.textContent = "An error occurred during processing.";
+                        statusMessage.className = "mt-2 text-danger";
+                        progressBar.className = "progress-bar bg-danger";
+                        progressBar.style.width = '100%';
+                        eventSource.close();
+                    }
+                };
+
+                eventSource.onerror = function () {
+                    eventSource.close();
+                };
+
+                fetch('/centerline/generate', {
+                    method: 'POST',
+                    body: formData
+                })
+                    .then(response => {
+                        if (response.ok) {
+                            return response.blob();
+                        }
+                        const contentType = response.headers.get("content-type");
+                        if (contentType && contentType.indexOf("application/json") !== -1) {
+                            return response.json().then(error => {
+                                throw new Error(error.detail || 'Generation failed');
+                            });
+                        } else {
+                            if (response.status === 404 || response.status === 401) {
+                                throw new Error('Session expired or not authorized. Please refresh the page and log in again.');
+                            } else {
+                                throw new Error('Server returned an unexpected error page (Status ' + response.status + ').');
+                            }
+                        }
+                    })
+                    .then(blob => {
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.style.display = 'none';
+                        a.href = url;
+                        // Filename will be set by Content-Disposition header if possible, but we can default
+                        a.download = "centerline_output.zip";
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        showToast("Download started!", "success");
+                        generateBtn.disabled = false;
+                        setTimeout(() => progressContainer.style.display = 'none', 3000);
+                        eventSource.close();
+                    })
+                    .catch(err => {
+                        showToast("Error: " + err.message, "error");
+                        generateBtn.disabled = false;
+                        statusMessage.textContent = "Error: " + err.message;
+                        statusMessage.className = "mt-2 text-danger";
+                        progressBar.className = "progress-bar bg-danger";
+                        progressBar.style.width = '100%';
+                        progressBar.textContent = 'Failed';
+                        eventSource.close();
+                    });
+            });
+
+            function showToast(message, type = "success") {
+                const toastEl = document.getElementById('liveToast');
+                const toastMessage = document.getElementById('toastMessage');
+
+                // Reset classes
+                toastEl.className = "toast align-items-center text-white border-0";
+
+                // Set background color based on type
+                if (type === "success") {
+                    toastEl.classList.add("bg-success");
+                } else if (type === "error") {
+                    toastEl.classList.add("bg-danger");
+                } else if (type === "info") {
+                    toastEl.classList.add("bg-info");
+                } else if (type === "warning") {
+                    toastEl.classList.add("bg-warning");
+                }
+
+                toastMessage.textContent = message;
+
+                const toast = new bootstrap.Toast(toastEl, {
+                    delay: 3000
+                });
+
+                toast.show();
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,20 @@
+{
+  "district": {
+    "district_code": "01",
+    "district_lgd_code": "589",
+    "district_english_name": "Tiruvallur",
+    "district_tamil_name": "திருவள்ளூர்"
+  },
+  "taluk": {
+    "taluk_code": "11",
+    "taluk_lgd_code": "5753",
+    "taluk_english_name": "Erode",
+    "taluk_tamil_name": "ஈரோடு"
+  },
+  "revenue_village": {
+    "village_code": "024",
+    "village_lgd_code": "634976",
+    "village_english_name": "Unjachapalayam",
+    "village_tamil_name": "024 ஊஞ்சப்பாளையம்"
+  }
+}

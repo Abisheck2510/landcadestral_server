@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en" class="light-style layout-navbar-fixed layout-menu-fixed" dir="ltr" data-theme="theme-default"
+    data-assets-path="{{ url_for('static', path='/assets/') }}" data-template="vertical-menu-template">
+
+<head>
+    {% include 'header.html' %}
+    <title>Fetch Survey Regions</title>
+</head>
+
+<body>
+    <div class="layout-wrapper layout-content-navbar">
+        <div class="layout-container">
+            {% include 'side_nav.html' %}
+
+            <div class="layout-page">
+                {% include 'navbar.html' %}
+
+                <div class="content-wrapper">
+                    <div class="container-xxl flex-grow-1 container-p-y">
+                        <h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">Data Fetching /</span> Fetch
+                            Survey Regions</h4>
+
+                        <div class="card mb-4">
+                            <h5 class="card-header">Fetch Survey Region Data from TNGIS</h5>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label for="districtSelect" class="form-label">District</label>
+                                        <select id="districtSelect" class="form-select">
+                                            <option value="">Select District</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label for="talukSelect" class="form-label">Taluk</label>
+                                        <select id="talukSelect" class="form-select" disabled>
+                                            <option value="">Select Taluk</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label for="villageSelect" class="form-label">Village</label>
+                                        <select id="villageSelect" class="form-select" disabled>
+                                            <option value="">Select Village</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mt-3 text-center">
+                                    <button id="fetchDataBtn" class="btn btn-primary" disabled>Fetch Data from
+                                        TNGIS</button>
+                                    <div id="statusMessage" class="mt-2"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="content-backdrop fade"></div>
+                </div>
+            </div>
+        </div>
+        <div class="layout-overlay layout-menu-toggle"></div>
+        <div class="drag-target"></div>
+    </div>
+
+    {% include 'script.html' %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const districtSelect = document.getElementById('districtSelect');
+            const talukSelect = document.getElementById('talukSelect');
+            const villageSelect = document.getElementById('villageSelect');
+            const fetchDataBtn = document.getElementById('fetchDataBtn');
+            const statusMessage = document.getElementById('statusMessage');
+
+            // Fetch districts from TNGIS API
+            fetch('/tngis/districts')
+                .then(response => response.json())
+                .then(data => {
+                    data.forEach(d => {
+                        const option = document.createElement('option');
+                        option.value = d.code;
+                        option.textContent = d.name;
+                        districtSelect.appendChild(option);
+                    });
+                });
+
+            // District Change
+            districtSelect.addEventListener('change', function () {
+                const distCode = this.value;
+                talukSelect.innerHTML = '<option value="">Select Taluk</option>';
+                villageSelect.innerHTML = '<option value="">Select Village</option>';
+                talukSelect.disabled = true;
+                villageSelect.disabled = true;
+                fetchDataBtn.disabled = true;
+
+                if (distCode) {
+                    fetch(`/tngis/taluks/${distCode}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            data.forEach(t => {
+                                const option = document.createElement('option');
+                                option.value = t.code;
+                                option.textContent = t.name;
+                                talukSelect.appendChild(option);
+                            });
+                            talukSelect.disabled = false;
+                        });
+                }
+            });
+
+            // Taluk Change
+            talukSelect.addEventListener('change', function () {
+                const distCode = districtSelect.value;
+                const talukCode = this.value;
+                villageSelect.innerHTML = '<option value="">Select Village</option>';
+                villageSelect.disabled = true;
+                fetchDataBtn.disabled = true;
+
+                if (distCode && talukCode) {
+                    fetch(`/tngis/villages/${distCode}/${talukCode}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            data.forEach(v => {
+                                const option = document.createElement('option');
+                                option.value = v.code;
+                                option.textContent = v.name;
+                                villageSelect.appendChild(option);
+                            });
+                            villageSelect.disabled = false;
+                        });
+                }
+            });
+
+            // Village Change
+            villageSelect.addEventListener('change', function () {
+                fetchDataBtn.disabled = !this.value;
+            });
+
+            // Fetch Data Button Logic
+            let pollInterval;
+
+            fetchDataBtn.addEventListener('click', function () {
+                const distCode = districtSelect.value;
+                const talukCode = talukSelect.value;
+                const villageCode = villageSelect.value;
+
+                const distName = districtSelect.options[districtSelect.selectedIndex].text;
+                const talukName = talukSelect.options[talukSelect.selectedIndex].text;
+                const villageName = villageSelect.options[villageSelect.selectedIndex].text;
+
+                if (!distCode || !talukCode || !villageCode) return;
+
+                statusMessage.textContent = "Triggering data fetch... Please wait.";
+                statusMessage.className = "mt-2 text-info";
+                fetchDataBtn.disabled = true;
+
+                const formData = new FormData();
+                formData.append('district_code', distCode);
+                formData.append('taluk_code', talukCode);
+                formData.append('village_code', villageCode);
+                formData.append('district_name', distName);
+                formData.append('taluk_name', talukName);
+                formData.append('village_name', villageName);
+
+                fetch('/tngis/fetch-survey-regions', {
+                    method: 'POST',
+                    body: formData
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'exists') {
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    icon: 'info',
+                                    title: 'Already Exists',
+                                    text: data.message
+                                });
+                            } else {
+                                alert(data.message);
+                            }
+                            statusMessage.textContent = data.message;
+                            statusMessage.className = "mt-2 text-warning";
+                        } else if (data.status === 'fetching') {
+                            // Start polling for status
+                            statusMessage.textContent = "Fetch running... Calculating remaining regions.";
+                            statusMessage.className = "mt-2 text-primary fw-bold";
+
+                            pollInterval = setInterval(() => {
+                                fetch(`/tngis/fetch-status?fetch_type=survey&district_code=${distCode}&taluk_code=${talukCode}&village_code=${villageCode}`)
+                                    .then(res => res.json())
+                                    .then(statusData => {
+                                        if (statusData.remaining === 0) {
+                                            clearInterval(pollInterval);
+                                            statusMessage.textContent = "Fetch Complete! All regions downloaded.";
+                                            statusMessage.className = "mt-2 text-success fw-bold";
+                                            fetchDataBtn.disabled = false;
+
+                                            if (typeof Swal !== 'undefined') {
+                                                Swal.fire({
+                                                    icon: 'success',
+                                                    title: 'Fetch Complete!',
+                                                    text: 'All survey regions have been successfully downloaded.'
+                                                });
+                                            }
+                                        } else {
+                                            statusMessage.textContent = `Fetching in progress... ${statusData.remaining} regions remaining.`;
+                                        }
+                                    })
+                                    .catch(err => console.error("Polling error:", err));
+                            }, 3000);
+
+                        } else {
+                            statusMessage.textContent = data.message || "Unknown response";
+                            statusMessage.className = "mt-2 text-warning";
+                        }
+                    })
+                    .catch(err => {
+                        statusMessage.textContent = "Error triggering fetch: " + err.message;
+                        statusMessage.className = "mt-2 text-danger";
+                        fetchDataBtn.disabled = false;
+                    });
+            });
+        });
+    </script>
+</body>
+
+</html>

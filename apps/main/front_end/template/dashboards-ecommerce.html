@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+
+<html lang="en" class="light-style layout-navbar-fixed layout-menu-fixed" dir="ltr" data-theme="theme-default"
+  data-assets-path="{{ url_for('static', path='assets/') }}" data-template="vertical-menu-template">
+
+<head>
+  {% include 'header.html' %}
+</head>
+
+<body>
+  <!-- Layout wrapper -->
+  <div class="layout-wrapper layout-content-navbar">
+    <div class="layout-container">
+      <!-- Menu -->
+
+      {% include 'side_nav.html' %}
+
+      <!-- Layout container -->
+      <div class="layout-page">
+
+        {% include 'navbar.html' %}
+
+        <!-- Content wrapper -->
+        <div class="content-wrapper">
+          <!-- Content -->
+
+          <div class="container-xxl flex-grow-1 container-p-y">
+
+            <!-- ===================== STATISTICS CARDS ===================== -->
+            <div class="row">
+              <!-- Districts -->
+              <div class="col-lg-3 col-md-6 col-12 mb-4">
+                <div class="card h-100">
+                  <div class="card-body text-center">
+                    <div class="avatar mx-auto mb-2">
+                      <span class="avatar-initial rounded-circle bg-label-primary"><i
+                          class="bx bx-map-alt fs-4"></i></span>
+                    </div>
+                    <span class="d-block text-nowrap mt-3">Total Districts</span>
+                    <h2 class="mb-0 mt-2">{{ context.district_count }}</h2>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Taluks -->
+              <div class="col-lg-3 col-md-6 col-12 mb-4">
+                <div class="card h-100">
+                  <div class="card-body text-center">
+                    <div class="avatar mx-auto mb-2">
+                      <span class="avatar-initial rounded-circle bg-label-success"><i
+                          class="bx bx-map-pin fs-4"></i></span>
+                    </div>
+                    <span class="d-block text-nowrap mt-3">Total Taluks</span>
+                    <h2 class="mb-0 mt-2">{{ context.taluk_count }}</h2>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Villages -->
+              <div class="col-lg-2 col-md-4 col-12 mb-4">
+                <div class="card h-100">
+                  <div class="card-body text-center">
+                    <div class="avatar mx-auto mb-2">
+                      <span class="avatar-initial rounded-circle bg-label-info"><i class="bx bx-home fs-4"></i></span>
+                    </div>
+                    <span class="d-block text-nowrap mt-3">Total Villages</span>
+                    <h2 class="mb-0 mt-2">{{ context.village_count }}</h2>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Survey Regions — separate count card -->
+              <div class="col-lg-2 col-md-4 col-12 mb-4">
+                <div class="card h-100 border border-warning border-2">
+                  <div class="card-body text-center">
+                    <div class="avatar mx-auto mb-2">
+                      <span class="avatar-initial rounded-circle bg-label-warning"><i class="bx bx-map fs-4"></i></span>
+                    </div>
+                    <span class="d-block text-nowrap mt-3 fw-semibold text-warning">Survey Region</span>
+                    <h2 class="mb-0 mt-2">{{ context.survey_region_count }}</h2>
+                    <small class="text-muted">Total Records</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Subdivision Regions — separate count card -->
+              <div class="col-lg-2 col-md-4 col-12 mb-4">
+                <div class="card h-100 border border-danger border-2">
+                  <div class="card-body text-center">
+                    <div class="avatar mx-auto mb-2">
+                      <span class="avatar-initial rounded-circle bg-label-danger"><i
+                          class="bx bx-layer fs-4"></i></span>
+                    </div>
+                    <span class="d-block text-nowrap mt-3 fw-semibold text-danger">Subdivision Region</span>
+                    <h2 class="mb-0 mt-2">{{ context.sub_division_region_count }}</h2>
+                    <small class="text-muted">Total Records</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!--/ Statistics Cards -->
+
+            <!-- ===================== CHARTS ROW ===================== -->
+            <div class="row mt-2">
+
+              <!-- Grouped Bar Chart: Survey vs Subdivision per District -->
+              <div class="col-lg-8 col-12 mb-4">
+                <div class="card h-100">
+                  <div class="card-header d-flex align-items-center justify-content-between pb-0">
+                    <div class="card-title mb-0">
+                      <h5 class="m-0 me-2">Records by District</h5>
+                      <small class="text-muted">Survey Region vs Subdivision Region</small>
+                    </div>
+                    <div class="dropdown">
+                      <span class="badge bg-label-warning me-1">Survey Region</span>
+                      <span class="badge bg-label-danger">Subdivision</span>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div id="barChartDistrictComparison"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Donut Chart: Survey vs Subdivision overall ratio -->
+              <div class="col-lg-4 col-12 mb-4">
+                <div class="card h-100">
+                  <div class="card-header pb-0">
+                    <h5 class="m-0">Database Breakdown</h5>
+                    <small class="text-muted">Survey vs Subdivision overall share</small>
+                  </div>
+                  <div class="card-body d-flex flex-column align-items-center justify-content-center">
+                    <div id="donutChartBreakdown" class="w-100"></div>
+                    <div class="mt-3 d-flex justify-content-center gap-4">
+                      <div class="text-center">
+                        <span class="badge bg-label-warning mb-1">Survey Region</span>
+                        <div class="fw-bold">{{ context.survey_region_count }}</div>
+                      </div>
+                      <div class="text-center">
+                        <span class="badge bg-label-danger mb-1">Subdivision</span>
+                        <div class="fw-bold">{{ context.sub_division_region_count }}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+            <!--/ Charts Row -->
+
+          </div>
+          <!-- / Content -->
+
+          <div class="content-backdrop fade"></div>
+        </div>
+        <!-- Content wrapper -->
+      </div>
+      <!-- / Layout page -->
+    </div>
+
+    <!-- Overlay -->
+    <div class="layout-overlay layout-menu-toggle"></div>
+
+    <!-- Drag Target Area To SlideIn Menu On Small Screens -->
+    <div class="drag-target"></div>
+  </div>
+  <!-- / Layout wrapper -->
+
+  {% include 'script.html' %}
+
+  <!-- Dashboard data injected by Jinja2 -->
+  <script id="survey-data" type="application/json">{{ context.survey_by_district | tojson }}</script>
+  <script id="subdiv-data" type="application/json">{{ context.subdiv_by_district | tojson }}</script>
+
+  <!-- Dashboard Charts -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ── Colour helpers ──────────────────────────────────────────
+      var colors = {
+        survey: '#fd7e14',   // warning-ish orange
+        subdiv: '#dc3545',   // danger red
+        text: '#697a8d',
+        border: '#e8e8e8'
+      };
+
+      // ── Data injected from Jinja2 ──────────────────────────────
+      var surveyData = JSON.parse(document.getElementById('survey-data').textContent);
+      var subdivData = JSON.parse(document.getElementById('subdiv-data').textContent);
+
+      //  Align district labels: union of both datasets
+      var allNames = Array.from(new Set(
+        surveyData.map(function (d) { return d.name; })
+          .concat(subdivData.map(function (d) { return d.name; }))
+      ));
+
+      function getCount(arr, name) {
+        var item = arr.find(function (d) { return d.name === name; });
+        return item ? item.count : 0;
+      }
+
+      var surveyCounts = allNames.map(function (n) { return getCount(surveyData, n); });
+      var subdivCounts = allNames.map(function (n) { return getCount(subdivData, n); });
+
+      // ── Grouped Bar Chart ─────────────────────────────────────
+      var barOptions = {
+        series: [
+          { name: 'Survey Region', data: surveyCounts },
+          { name: 'Subdivision Region', data: subdivCounts }
+        ],
+        chart: {
+          type: 'bar',
+          height: 320,
+          toolbar: { show: false },
+          stacked: false
+        },
+        colors: [colors.survey, colors.subdiv],
+        plotOptions: {
+          bar: {
+            horizontal: false,
+            columnWidth: '50%',
+            borderRadius: 4
+          }
+        },
+        dataLabels: { enabled: false },
+        xaxis: {
+          categories: allNames,
+          labels: {
+            style: { colors: colors.text, fontSize: '12px' },
+            rotate: -30,
+            trim: true,
+            maxHeight: 80
+          }
+        },
+        yaxis: {
+          labels: { style: { colors: colors.text } }
+        },
+        legend: {
+          position: 'top',
+          labels: { colors: colors.text }
+        },
+        grid: {
+          borderColor: colors.border,
+          strokeDashArray: 4
+        },
+        tooltip: {
+          shared: true,
+          intersect: false
+        }
+      };
+
+      var barChart = new ApexCharts(
+        document.querySelector('#barChartDistrictComparison'),
+        barOptions
+      );
+      barChart.render();
+
+      // ── Donut Chart ───────────────────────────────────────────
+      var totalSurvey = parseInt('{{ context.survey_region_count }}', 10);
+      var totalSubdiv = parseInt('{{ context.sub_division_region_count }}', 10);
+
+      var donutOptions = {
+        series: [totalSurvey, totalSubdiv],
+        chart: {
+          type: 'donut',
+          height: 260,
+          toolbar: { show: false }
+        },
+        labels: ['Survey Region', 'Subdivision Region'],
+        colors: [colors.survey, colors.subdiv],
+        legend: {
+          show: true,
+          position: 'bottom',
+          labels: { colors: colors.text }
+        },
+        dataLabels: {
+          enabled: true,
+          formatter: function (val) {
+            return val.toFixed(1) + '%';
+          }
+        },
+        plotOptions: {
+          pie: {
+            donut: {
+              size: '65%',
+              labels: {
+                show: true,
+                total: {
+                  show: true,
+                  label: 'Total',
+                  color: colors.text,
+                  formatter: function (w) {
+                    return w.globals.seriesTotals.reduce(function (a, b) { return a + b; }, 0).toLocaleString();
+                  }
+                }
+              }
+            }
+          }
+        }
+      };
+
+      var donutChart = new ApexCharts(
+        document.querySelector('#donutChartBreakdown'),
+        donutOptions
+      );
+      donutChart.render();
+
+    }());
+  </script>
+
+</body>
+
+</html>

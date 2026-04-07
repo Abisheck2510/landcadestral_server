@@ -1,0 +1,52 @@
+
+FastAPI Initialization Documentation
+====================================
+
+Project Structure (Recommended)
+-------------------------------
+your_project/
+│
+├── apps/
+│   └── main/
+│       ├── app.py                # FastAPI instance
+│       ├── front_end/
+│       │   └── templates/        # Jinja2 HTML templates
+│       └── static/               # CSS, JS, images
+│
+├── main.py                       # Entry point
+
+
+main.py
+--------
+import uvicorn
+
+if __name__ == "__main__":
+    uvicorn.run("apps.main.app:app", host="0.0.0.0", port=8010, reload=True, lifespan="on", proxy_headers=True)
+
+
+apps/main/app.py
+-----------------
+import os
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+app = FastAPI()
+
+# HTML templates (Jinja2)
+templates = Jinja2Templates(directory="apps/main/front_end/templates")
+
+# Static assets (CSS, JS, images)
+static_dir = "apps/main/static"
+if os.path.exists(static_dir):
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
+
+Example Route Usage with Templates
+----------------------------------
+from fastapi import Request
+from fastapi.responses import HTMLResponse
+
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    return templates.TemplateResponse("index.html", {"request": request})

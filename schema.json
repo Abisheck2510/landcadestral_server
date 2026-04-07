@@ -1,0 +1,32 @@
+{
+  "survey_region": [
+    "id",
+    "district_code",
+    "taluk_code",
+    "village_code",
+    "survey_code",
+    "geom",
+    "centroid_lat",
+    "centroid_lng",
+    "created_at"
+  ],
+  "sub_division_region": [
+    "id",
+    "district_code",
+    "taluk_code",
+    "village_code",
+    "survey_number",
+    "sub_division_number",
+    "region",
+    "created_at",
+    "centroid",
+    "ulpin",
+    "coordinates",
+    "guideline_status",
+    "data_id",
+    "district_name",
+    "taluk_name",
+    "village_name",
+    "invalid_polygon"
+  ]
+}

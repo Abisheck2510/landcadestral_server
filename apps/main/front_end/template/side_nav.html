@@ -1,0 +1,121 @@
+<!-- Menu -->
+
+<aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
+    <div class="app-brand demo">
+        <a href="/dashboard/" class="app-brand-link mt-2">
+            <span class="app-brand-logo demo">
+                <img src="{{ url_for('static', path='assets/img/ccs_logo1.png') }}" alt="COS AI Logo" width="40"
+                    height="40" style="margin-left: 2px;">
+            </span>
+            <span class="app-brand-text demo menu-text fw-bold"
+                style="color: #d30214; font-size: 20px;">LandCadastral</span>
+        </a>
+
+        <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto">
+            <i class="bx menu-toggle-icon d-none d-xl-block fs-4 align-middle"></i>
+            <i class="bx bx-x d-block d-xl-none bx-sm align-middle"></i>
+        </a>
+    </div>
+
+    <div class="menu-divider mt-0"></div>
+
+    <div class="menu-inner-shadow"></div>
+
+    <ul class="menu-inner py-1">
+        <!-- Dashboards -->
+        <li class="menu-item">
+            <a class="menu-link menu-toggle">
+                <i class="menu-icon tf-icons bx bx-home-circle"></i>
+                <div data-i18n="Dashboards">Dashboards</div>
+            </a>
+            <ul class="menu-sub">
+                <li class="menu-item">
+                    <a href="/dashboard/" class="menu-link">
+                        <div data-i18n="Analytics">Analytics</div>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="/dashboard/villages/" class="menu-link">
+                        <div data-i18n="Village List">Village List</div>
+                    </a>
+                </li>
+            </ul>
+        </li>
+
+        <!-- Data Fetching -->
+        <li class="menu-header small text-uppercase"><span class="menu-header-text">Data Fetching</span></li>
+        <li class="menu-item">
+            <a href="/tngis/fetch-survey" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-download"></i>
+                <div data-i18n="Fetch Survey Regions">Fetch Survey Regions</div>
+            </a>
+        </li>
+        <li class="menu-item">
+            <a href="/tngis/fetch-subdivision" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-download"></i>
+                <div data-i18n="Fetch Subdivision Regions">Fetch Subdivision Regions</div>
+            </a>
+        </li>
+
+        <!-- Tools -->
+        <li class="menu-header small text-uppercase"><span class="menu-header-text">Tools</span></li>
+        <li class="menu-item">
+            <a href="/subdivision" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-shape-polygon"></i>
+                <div data-i18n="Subdivision Region Generator">Subdivision Region Generator</div>
+            </a>
+        </li>
+        <li class="menu-item">
+            <a href="/survey_region" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-map"></i>
+                <div data-i18n="Survey Region Generator">Survey Region Generator</div>
+            </a>
+        </li>
+        <li class="menu-item">
+            <a href="/subdivision_part" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-selection"></i>
+                <div data-i18n="Subdivision Region Part Generator">Subdivision Region Part Generator</div>
+            </a>
+        </li>
+        <li class="menu-item">
+            <a href="/survey_region_part" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-layer"></i>
+                <div data-i18n="Survey Region Part Generator">Survey Region Part Generator</div>
+            </a>
+        </li>
+        <li class="menu-item">
+            <a href="/centerline" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-run"></i>
+                <div data-i18n="Centerlines Generator">Centerlines Generator</div>
+            </a>
+        </li>
+    </ul>
+</aside>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const currentPath = window.location.pathname;
+        const menuLinks = document.querySelectorAll(".menu-link");
+
+        menuLinks.forEach(link => {
+            const href = link.getAttribute("href");
+            // Match exact path or if current path ends with href (for relative flexibility)
+            if (href && (href === currentPath || (href !== '/' && currentPath.endsWith(href)))) {
+                const parent = link.closest(".menu-item");
+                if (parent) {
+                    parent.classList.add("active");
+
+                    // Handle submenu
+                    const grandParent = parent.closest(".menu-sub");
+                    if (grandParent) {
+                        const toggleItem = grandParent.closest(".menu-item");
+                        if (toggleItem) {
+                            toggleItem.classList.add("active", "open");
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+<!-- / Menu -->
